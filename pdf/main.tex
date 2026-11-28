@@ -42,7 +42,7 @@
     \textbf{\Large Memoria Técnica: Métodos de Simulación}\\[0.3em]
     \large Resolución del Enunciado 5: Modelización Portuaria y Algoritmo Genético
 }
-\author{\textbf{Máster Universitario en Inteligencia Artificial}}
+\author{\textbf{Máster Universitario en Inteligencia Artificial}} % TODO: Añadir nombres de los autores
 \date{\today}
 
 % ==============================================================================
@@ -50,15 +50,11 @@
 % ==============================================================================
 \begin{document}
 
-
 \maketitle
-
-
-
 
 % --- Resumen ---
 \begin{abstract}
-En esta memoria se presenta la resolución integral del Enunciado 5 de la asignatura Métodos de Simulación. En primer lugar, se realiza un análisis estadístico riguroso del conjunto de datos de desplazamientos (\texttt{E5.desplazamientos.txt}), determinando mediante contrastes de hipótesis de bondad de ajuste la distribución de probabilidad subyacente. En segundo lugar, se implementa un modelo de simulación de eventos discretos para evaluar la operativa de un puerto comercial bajo un proceso de llegadas no homogéneo de Poisson (NHPP) y se analizan dos propuestas de ampliación de infraestructura. Finalmente, se diseña y ejecuta un Algoritmo Genético permutacional para resolver el problema del posicionamiento no destructivo de 13 reinas en un tablero de $13 \times 13$.
+En esta memoria se presenta la resolución del Enunciado 5 de la asignatura Métodos de Simulación. En primer lugar, se realiza el análisis estadístico del conjunto de datos de desplazamientos (\texttt{E5.desplazamientos.txt}, $N = 5000$), contrastando mediante pruebas de bondad de ajuste si sigue una distribución Normal truncada, Uniforme o Exponencial y estimando sus parámetros por máxima verosimilitud. En segundo lugar, se implementa un modelo de simulación de sucesos discretos (SSD) para evaluar la operativa de un puerto comercial bajo un proceso de llegadas de Poisson no homogéneo (NHPP) con prioridades, y se comparan dos propuestas de ampliación de infraestructura. Finalmente, se incluye la resolución mediante un Algoritmo Genético permutacional del problema de las 13 reinas en un tablero de $13 \times 13$.
 \end{abstract}
 
 \tableofcontents
@@ -70,47 +66,53 @@ En esta memoria se presenta la resolución integral del Enunciado 5 de la asigna
 \section{Ajuste Estadístico de los Tiempos de Desplazamiento}
 
 \subsection{Descripción del Conjunto de Datos y Metodología}
-El archivo \texttt{E5.desplazamientos.txt} contiene $N = 511$ observaciones empíricas correspondientes a los tiempos de desplazamiento de los remolcadores en el puerto. Para caracterizar estocásticamente esta variable aleatoria $X$, se ajustaron tres distribuciones teóricas mediante Estimación de Máxima Verosimilitud (MLE):
+El archivo \texttt{E5.desplazamientos.txt} contiene $N = 5000$ observaciones empíricas correspondientes a las duraciones de los desplazamientos del remolcador cargado con el petrolero (expresadas en minutos). El análisis descriptivo de la muestra arroja una media $\bar{x} = 10.0076$~min, una desviación típica muestral $s = 3.0377$~min ($3.0374$~min poblacional), una mediana de $10.0016$~min y un rango comprendido entre $0.0516$~min y $20.2831$~min (con $0$ observaciones $\le 0$).
+
+Siguiendo el enunciado, se ajustaron mediante Estimación de Máxima Verosimilitud (MLE) las tres distribuciones candidatas:
 \begin{enumerate}
-    \item \textbf{Distribución Normal}: $X \sim \mathcal{N}(\mu, \sigma^2)$
-    \item \textbf{Distribución Uniforme}: $X \sim \mathcal{U}(a, b)$
-    \item \textbf{Distribución Exponencial con Desplazamiento}: $X \sim \text{Exp}(\lambda, \text{loc})$
+    \item \textbf{Distribución Normal truncada en $(0, +\infty)$}: $X \sim \mathcal{N}_+(\mu, \sigma^2)$, es decir, $X \sim \mathcal{N}(\mu, \sigma^2)$ condicionada a $X > 0$.
+    \item \textbf{Distribución Uniforme}: $X \sim \mathcal{U}(a, b)$, con $\hat{a} = \min(x_i)$ y $\hat{b} = \max(x_i)$.
+    \item \textbf{Distribución Exponencial}: $X \sim \text{Exp}(\lambda)$ definida sobre $[0, +\infty)$, con $\hat{\lambda} = 1 / \bar{x}$.
 \end{enumerate}
 
-Para validar el grado de ajuste se emplearon dos contrastes estadísticos complementarios con un nivel de significación $\alpha = 0.05$: el test de Kolmogorov-Smirnov (K-S) para variables continuas y el test Chi-cuadrado ($\chi^2$) de bondad de ajuste.
+Para contrastar la bondad de ajuste con un nivel de significación $\alpha = 0.05$ se aplicaron dos pruebas complementarias:
+\begin{itemize}
+    \item \textbf{Test de Kolmogorov-Smirnov (K-S)} sobre las funciones de distribución acumuladas ajustadas.
+    \item \textbf{Test Chi-cuadrado ($\chi^2$)} con $k = 15$ clases equiprobables sobre todo el soporte de cada distribución ($E_i = N / k = 333.33 \ge 5$ en todas las clases y $\sum_{i=1}^{k} O_i = 5000$), con $k - 1 - r$ grados de libertad ($r = 2$ parámetros estimados en Normal truncada y Uniforme, $df = 12$; $r = 1$ en Exponencial, $df = 13$).
+\end{itemize}
 
 \subsection{Resultados Numéricos}
-Los parámetros estimados y los resultados de los contrastes se resumen en la Tabla~\ref{tab:ajuste_distribuciones}.
+Los parámetros estimados por MLE y los resultados de los contrastes K-S y $\chi^2$ se resumen en la Tabla~\ref{tab:ajuste_distribuciones}.
 
 \begin{table}[H]
     \centering
-    \caption{Resultados del ajuste de distribuciones para los tiempos de desplazamiento ($N = 511$).}
+    \caption{Resultados del ajuste y contrastes de bondad de ajuste ($N = 5000$, $\alpha = 0.05$).}
     \label{tab:ajuste_distribuciones}
     \vspace{0.5em}
-    \begin{tabular}{lcccc}
+    \begin{tabular}{lccccc}
         \toprule
-        \textbf{Distribución} & \textbf{Parámetros Estimados} & \textbf{Estadístico K-S ($D$)} & \textbf{$p$-valor (K-S)} & \textbf{Decisión ($\alpha = 0.05$)} \\
+        \textbf{Distribución} & \textbf{Parámetros MLE} & \textbf{K-S ($D$)} & \textbf{$p$-valor (K-S)} & \textbf{$\chi^2$ ($df$)} & \textbf{$p$-valor ($\chi^2$)} \\
         \midrule
-        \textbf{Normal}       & $\mu = 9.9951$, $\sigma = 3.0743$         & \textbf{0.0308} & \textbf{0.7052}        & \textbf{Aceptar $H_0$} \\
-        Uniforme              & $a = 1.7672$, $b = 19.5866$                & 0.2231          & $8.05 \times 10^{-23}$ & Rechazar $H_0$ \\
-        Exponencial           & $\lambda = 0.1215$, $\text{loc} = 1.7672$  & 0.3077          & $1.87 \times 10^{-43}$ & Rechazar $H_0$ \\
+        \textbf{Normal Truncada} & $\hat{\mu} = 10.0021$, $\hat{\sigma} = 3.0465$ & \textbf{0.0097} & \textbf{0.7298} & \textbf{7.6780 (12)} & \textbf{0.8098} \\
+        Uniforme                 & $\hat{a} = 0.0516$, $\hat{b} = 20.2831$      & 0.2177          & $1.28 \times 10^{-208}$ & 4281.89 (12) & $< 10^{-16}$ \\
+        Exponencial              & $\hat{\lambda} = 0.0999\text{ min}^{-1}$     & 0.3592          & $< 10^{-16}$ & 7638.66 (13) & $< 10^{-16}$ \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-Adicionalmente, el test Chi-cuadrado para la distribución Normal arrojó un estadístico $X^2 = 15.1875$ ($df = 12$, $p\text{-valor} = 0.2313$), confirmando la hipótesis de normalidad.
+Tanto el contraste de Kolmogorov-Smirnov ($p = 0.7298 > 0.05$) como el contraste $\chi^2$ ($X^2 = 7.6780$, $df = 12$, $p = 0.8098 > 0.05$) permiten aceptar la hipótesis nula para la Normal truncada en $(0, +\infty)$, mientras que las hipótesis Uniforme y Exponencial quedan rechazadas de forma concluyente ($p \ll 0.05$). Como referencia, el ajuste Normal sin truncar arroja $\mu = 10.0076$, $\sigma = 3.0374$ ($D = 0.0104$, $p = 0.6532$), prácticamente coincidente al ser la cola $P(X \le 0) \approx 5.1 \times 10^{-4}$ despreciable.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.85\linewidth]{../imagenes/ajuste_desplazamientos.png}
-    \caption{Histograma empírico de los tiempos de desplazamiento y función de densidad ajustada $\mathcal{N}(9.9951, 3.0743^2)$.}
+    \caption{Histograma empírico de los tiempos de desplazamiento ($N = 5000$) y densidades ajustadas por MLE: Normal truncada $\mathcal{N}_+(10.0021, 3.0465^2)$, Uniforme $\mathcal{U}(0.0516, 20.2831)$ y Exponencial $\text{Exp}(0.0999)$.}
     \label{fig:ajuste_desplazamientos}
 \end{figure}
 
 \subsection{Conclusión del Ajuste}
-Se concluye que los tiempos de desplazamiento de los remolcadores siguen una distribución \textbf{Normal} con media $\mu = 10.00$ minutos y desviación típica $\sigma = 3.07$ minutos:
+Se concluye que las duraciones de los desplazamientos del remolcador con petrolero siguen una distribución \textbf{Normal truncada en $(0, +\infty)$} con parámetros de localización y escala $\hat{\mu} = 10.0021$~minutos y $\hat{\sigma} = 3.0465$~minutos:
 \begin{equation}
-    T_{\text{desplazamiento}} \sim \mathcal{N}(9.9951, 3.0743^2) \quad \text{(minutos)}
+    T_{\text{desplazamiento}} \sim \mathcal{N}_+(10.0021, 3.0465^2) \quad \text{(minutos)}
 \end{equation}
 
 \newpage
@@ -121,73 +123,98 @@ Se concluye que los tiempos de desplazamiento de los remolcadores siguen una dis
 \section{Simulación de Eventos Discretos del Sistema Portuario}
 
 \subsection{Arquitectura del Modelo de Simulación}
-El sistema se modeló como una red de colas de eventos discretos con los siguientes elementos clave:
+El puerto se ha modelado mediante Simulación de Sucesos Discretos (SSD) con reloj asíncrono orientado a eventos y cola de prioridad cronológica (\texttt{heapq}):
+
 \begin{itemize}
-    \item \textbf{Entidades}: Petroleros que arriban al puerto.
-    \item \textbf{Recursos Limitados}:
+    \item \textbf{Entidades y Recursos}: Los petroleros llegan a la entrada del puerto y compiten por $M$ muelles de descarga ($M = 20$ en el caso base) y $R$ remolcadores ($R = 10$ en el caso base).
+    \item \textbf{Proceso de Llegadas (NHPP)}: Los arribos siguen un Proceso de Poisson No Homogéneo periódico de 24 horas cuya función de intensidad $\lambda(t)$ (en barcos/hora, con $t \bmod 24$) viene dada por la función lineal a trozos representada en la Figura~\ref{fig:tasa_llegadas}:
+    \begin{equation}
+        \lambda(t) =
+        \begin{cases}
+            5 + \frac{2}{5}\,t, & 0 \le t \le 5 \\
+            7 - \frac{1}{3}\,(t - 5), & 5 < t \le 8 \\
+            6 + \frac{3}{7}\,(t - 8), & 8 < t \le 15 \\
+            9 - \frac{3}{2}\,(t - 15), & 15 < t \le 17 \\
+            6 - \frac{1}{7}\,(t - 17), & 17 < t < 24
+        \end{cases}
+    \end{equation}
+    La tasa media diaria es $\bar{\lambda} = \frac{1}{24}\int_0^{24}\lambda(t)\,dt = \frac{155.5}{24} \approx 6.48$~barcos/hora y el pico es $\lambda_{\max} = 9.0$~barcos/hora. Las llegadas se generan mediante el algoritmo de adelgazamiento (\textit{thinning} de Lewis-Shedler), proponiendo instantes de un Poisson homogéneo de tasa $\lambda_{\max}/60 = 0.15$~barcos/min y aceptando cada candidato con probabilidad $\lambda(t)/\lambda_{\max}$.
+    \item \textbf{Distribuciones de Tiempos de Operación} (en minutos):
     \begin{itemize}
-        \item Atracaderos/Muelles ($M = 20$ en el caso base).
-        \item Remolcadores ($R = 10$ en el caso base).
+        \item Remolcado cargado (entrada y salida): $\mathcal{N}_+(10.0021, 3.0465^2)$, muestreada por rechazo sobre $(0, +\infty)$.
+        \item Desplazamiento en vacío del remolcador: $\mathcal{N}_+(2, 1^2)$, muestreada por rechazo sobre $(0, +\infty)$.
+        \item Descarga en muelle: $\chi^2(5)$, con valor esperado de $5$ minutos.
     \end{itemize}
-    \item \textbf{Proceso de Llegadas}: Proceso de Poisson No Homogéneo (NHPP) con tasa de intensidad variable $\lambda(t)$ según la hora del día. Para la generación de tiempos inter-llegada se utilizó el algoritmo de adelgazamiento (\textit{Thinning} o Lewis-Shedler) con $\lambda_{\max} = 9.0$ barcos/hora.
-    \item \textbf{Tiempos de Operación}:
+    \item \textbf{Ciclo del Remolcador y Política de Prioridades}: Cada remolcador realiza tanto el remolque de entrada (entrada $\to$ muelle) como el de salida tras completar la descarga (muelle $\to$ entrada). El modelo distingue la posición de los remolcadores libres (\texttt{tugs\_at\_entrance} y \texttt{tugs\_at\_berth}): si el remolcador asignado ya se encuentra en el extremo donde espera el petrolero, inicia el remolque de inmediato; si está en el extremo opuesto, recorre primero un trayecto en vacío $\mathcal{N}_+(2, 1^2)$. Al quedar un remolcador disponible, el despachador (\texttt{dispatch}) aplica \textbf{prioridad estricta a los barcos que llegan} sobre los que abandonan el puerto siempre que exista al menos un muelle libre (\texttt{free\_berths} $> 0$); si todos los muelles están ocupados, atiende las salidas para liberar atracaderos y evitar bloqueos.
+    \item \textbf{Variables de Estado y Eventos}: El estado queda determinado por \texttt{free\_berths}, \texttt{docked\_ships} (barcos amarrados físicamente en muelle), \texttt{tugs\_at\_entrance}, \texttt{tugs\_at\_berth}, \texttt{queue\_incoming} y \texttt{queue\_outgoing}. La dinámica evoluciona a través de 6 tipos de sucesos: \texttt{ARRIVAL}, \texttt{TUG\_ARRIVED\_ENTRANCE}, \texttt{DOCK}, \texttt{UNLOAD\_END}, \texttt{TUG\_ARRIVED\_BERTH} y \texttt{LEFT}.
+    \item \textbf{Definición de Métricas (Apartado A)}:
     \begin{itemize}
-        \item Remolcado cargado: $\mathcal{N}(10, 3.07)$ minutos.
-        \item Desplazamiento en vacío del remolcador: $\mathcal{N}(2, 1)$ minutos.
-        \item Tiempo de descarga en muelle: Distribución Chi-cuadrado $\chi^2(5)$ (media = 5 minutos).
+        \item \textit{Tiempo en atracar}: $t_{\text{DOCK}} - t_{\text{ARRIVAL}}$ (incluye espera en cola si existe, desplazamiento en vacío del remolcador cuando procede del muelle y el remolque de entrada).
+        \item \textit{Barcos atracados}: promedio temporal $\frac{1}{T}\int n_{\text{atracados}}(t)\,dt$, contabilizando cada buque desde el suceso \texttt{DOCK} hasta que inicia su remolque de salida (momento en que desatraca y libera el muelle).
+        \item \textit{Barcos esperando a atracar}: promedio temporal $\frac{1}{T}\int |\texttt{queue\_incoming}(t)|\,dt$ y máximo observado en la cola de entrada.
     \end{itemize}
 \end{itemize}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.85\linewidth]{../imagenes/tasa_llegadas.png}
-    \caption{Función de tasa de intensidad de llegadas $\lambda(t)$ a lo largo de las 24 horas del día.}
+    \caption{Función de tasa de intensidad de llegadas $\lambda(t)$ a lo largo de las 24 horas del día, con vértices en $(0,5)$, $(5,7)$, $(8,6)$, $(15,9)$, $(17,6)$ y $(24,5)$.}
     \label{fig:tasa_llegadas}
 \end{figure}
 
-\subsection{Resultados Experimentales y Evaluación de Escenarios}
-Se ejecutaron 30 replicaciones independientes simulando 30 días continuos de operación ($43\,200$ minutos por replicación). Los resultados cuantitativos se presentan en la Tabla~\ref{tab:resultados_puerto}.
+\subsection{Diseño Experimental y Resultados}
+Para cada escenario se ejecutaron $n = 30$ replicaciones independientes con un horizonte de recogida de estadísticas de $30$ días ($43\,200$~minutos) precedido por un periodo de calentamiento (\textit{warm-up}) de $1$ día ($1\,440$~minutos) para eliminar el sesgo transitorio derivado de arrancar con el puerto vacío. La precisión de los estimadores puntuales se cuantificó mediante intervalos de confianza al $95\%$ usando el cuantil $t_{29,\,0.975} = 2.045$. Además, para reducir la varianza al comparar las alternativas del Apartado B, se empleó la técnica de \textbf{Números Aleatorios Comunes (CRN)}, reutilizando exactamente las mismas secuencias de llegadas (semillas $1000 + \text{rep}$) en los tres escenarios.
+
+Los resultados cuantitativos se muestran en la Tabla~\ref{tab:resultados_puerto}.
 
 \begin{table}[H]
     \centering
-    \caption{Comparativa de indicadores de rendimiento del puerto en 30 replicaciones de 30 días.}
+    \caption{Indicadores de rendimiento del puerto en 30 replicaciones de 30 días tras 1 día de \textit{warm-up} (IC al 95\%).}
     \label{tab:resultados_puerto}
     \vspace{0.5em}
-    \begin{tabular}{lcccc}
+    \begin{tabular}{lccc}
         \toprule
         \textbf{Indicador de Rendimiento} & \textbf{Caso Base} & \textbf{Opción A (+3 Rem.)} & \textbf{Opción B (+5 Muelles)} \\
         \midrule
-        Número de Remolcadores            & 10                 & 13                          & 10 \\
-        Número de Muelles                 & 20                 & 20                          & 25 \\
+        Número de Remolcadores ($R$)                & 10                 & 13                          & 10 \\
+        Número de Muelles ($M$)                     & 20                 & 20                          & 25 \\
         \midrule
-        Tiempo Medio en Atracar (min)     & $10.01 \pm 0.06$   & $10.01 \pm 0.05$            & $10.01 \pm 0.06$ \\
-        Tiempo Máximo en Atracar (min)    & 21.33              & 21.32                       & 21.33 \\
-        Nº Medio de Barcos Atracados      & $2.67 \pm 0.04$    & $2.67 \pm 0.04$             & $2.67 \pm 0.04$ \\
-        Ocupación de Muelles (\%)         & $13.35\%$          & $13.35\%$                   & $10.68\%$ \\
-        Nº Medio de Barcos en Cola        & $0.00 \pm 0.00$    & $0.00 \pm 0.00$             & $0.00 \pm 0.00$ \\
-        Máxima Cola Puntual Observada     & 3.0                & 0.0                         & 3.0 \\
+        Tiempo Medio en Atracar (min, IC 95\%)      & $10.003 \pm 0.018$ & $9.998 \pm 0.018$           & $10.003 \pm 0.018$ \\
+        Tiempo Máx. en Atracar: media / abs. (min)  & 21.12 / 24.31      & 21.19 / 24.31               & 21.12 / 24.31 \\
+        Nº Medio de Barcos Atracados (IC 95\%)      & $0.537 \pm 0.003$  & $0.537 \pm 0.003$           & $0.537 \pm 0.003$ \\
+        Ocupación Media de Muelles (\%, IC 95\%)    & $2.69 \pm 0.02\%$  & $2.69 \pm 0.02\%$           & $2.15 \pm 0.01\%$ \\
+        Utilización Media de Remolcadores (\%, IC 95\%) & $21.44 \pm 0.14\%$ & $16.49 \pm 0.10\%$       & $21.44 \pm 0.14\%$ \\
+        Nº Medio de Barcos en Cola (IC 95\%)        & $0.00001 \pm 0.00001$ & $0.00000 \pm 0.00000$    & $0.00001 \pm 0.00001$ \\
+        Máx. Barcos en Cola: media / abs.           & 0.47 / 2           & 0.00 / 0                    & 0.47 / 2 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\linewidth]{../imagenes/evolucion_puerto.png}
-    \caption{Serie temporal de ocupación de muelles y barcos en cola durante una muestra de simulación de 3 días.}
+    \includegraphics[width=0.90\linewidth]{../imagenes/evolucion_puerto.png}
+    \caption{Serie temporal discreta real de ocupación de muelles y cola de entrada en el Caso Base durante una muestra de 3 días tras el periodo de calentamiento.}
     \label{fig:evolucion_puerto}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\linewidth]{../imagenes/comparativa_escenarios.png}
-    \caption{Comparativa gráfica de los indicadores clave de rendimiento entre el Caso Base y las ampliaciones propuestas.}
+    \includegraphics[width=0.95\linewidth]{../imagenes/comparativa_escenarios.png}
+    \caption{Comparativa de los escenarios en tiempo medio de atraque (IC 95\%), ocupación de muelles (IC 95\%) y cola máxima absoluta observada en las 30 replicaciones.}
     \label{fig:comparativa_escenarios}
 \end{figure}
 
-\subsection{Discusión Crítica y Recomendación de Inversión}
-La tasa media de llegadas es de $\bar{\lambda} \approx 6.46$ barcos/hora. Dado que la estancia media en muelle es de solo 5 minutos ($\chi^2(5)$), la capacidad teórica de los 20 muelles es de $240$ barcos/hora. Con 10 remolcadores y un tiempo medio de ida y vuelta de 20 minutos, la capacidad del servicio de remolque es de $30$ barcos/hora, muy superior a la demanda máxima de pico ($\lambda_{\max} = 9$ barcos/hora).
+\subsection{Discusión Crítica y Respuesta al Apartado B}
+Los resultados simulados son plenamente coherentes con el análisis teórico mediante la \textbf{Ley de Little}. Con una tasa media de llegadas $\bar{\lambda} = 155.5 / 24 \approx 6.48$~barcos/hora ($0.1080$~barcos/min) y un tiempo medio de descarga de $E[S_{\text{descarga}}] = 5$~minutos ($\chi^2(5)$), el número medio teórico de barcos atracados en equilibrio es $L = \bar{\lambda} \cdot E[S_{\text{descarga}}] \approx 0.540$~barcos (ocupación del $2.70\%$ sobre 20 muelles), coincidiendo con el valor simulado de $0.537 \pm 0.003$~barcos ($2.69\%$).
 
-\textbf{Recomendación Final}: \textbf{No se recomienda realizar ninguna de las inversiones de ampliación} (ni Opción A ni Opción B). La infraestructura actual opera con un $13.35\%$ de utilización media de muelles y sin colas significativas.
+La capacidad teórica de los 20 muelles asciende a $20 \times (60 / 5) = 240$~barcos/hora, mientras que los 10 remolcadores —con una duración media combinada de ida y vuelta en torno a $20$--$22$~minutos por barco— soportan del orden de $27$--$30$~barcos/hora, muy por encima del pico máximo de demanda ($\lambda_{\max} = 9$~barcos/hora). No obstante, la utilización media de los remolcadores ($21.44\%$) es casi ocho veces superior a la de los muelles ($2.69\%$), y en picos locales de llegadas simultáneas pueden llegar a ocuparse los 10 remolcadores de forma puntual (cola máxima absoluta observada de 2 barcos, media de $0.00001$ barcos esperando).
+
+\textbf{Comparativa entre ambas opciones (¿cuál es mejor?)}: Entre las dos alternativas planteadas en el Apartado B, \textbf{la Opción A (+3 remolcadores) es claramente mejor que la Opción B (+5 muelles)}:
+\begin{itemize}
+    \item La \textbf{Opción B} no produce ninguna mejora operativa respecto al caso base, ya que los 20 muelles actuales nunca se saturan (su ocupación media apenas pasa del $2.69\%$ al $2.15\%$, manteniendo idénticos tiempos de atraque y la misma cola máxima de 2 barcos).
+    \item La \textbf{Opción A} actúa sobre el recurso más exigido (reduce la utilización de remolcadores del $21.44\%$ al $16.49\%$) y \textbf{elimina por completo las colas puntuales} (la cola máxima absoluta desciende de 2 a 0 barcos en las 30 replicaciones).
+\end{itemize}
+Desde una perspectiva práctica de inversión, dado que el caso base ya opera sin congestión relevante (tiempo medio en atracar de $10.003$~min, prácticamente igual al tiempo medio puro de remolcado, y cola media despreciable), \textbf{no sería necesario acometer ninguna obra ni ampliación bajo la demanda actual}; pero, si se decidiera invertir en una de las dos mejoras, la única que aporta beneficio real es incorporar los 3 remolcadores adicionales.
 
 \newpage
 
@@ -235,8 +262,8 @@ El algoritmo convergió a una solución con 0 colisiones en la generación 90 ($
 \section{Conclusiones}
 En este trabajo se ha resuelto con éxito el Enunciado 5:
 \begin{enumerate}
-    \item Se ha determinado que los desplazamientos siguen una distribución $\mathcal{N}(10.00, 3.07^2)$.
-    \item Se ha demostrado que el puerto actual opera de forma desahogada y no requiere ampliaciones.
+    \item Se ha determinado mediante contrastes K-S y $\chi^2$ ($N = 5000$) que los tiempos de desplazamiento siguen una distribución Normal truncada en $(0, +\infty)$, $\mathcal{N}_+(10.0021, 3.0465^2)$.
+    \item Se ha demostrado mediante simulación de eventos discretos (validada frente a la Ley de Little) que el puerto opera con holgura ($2.69\%$ de ocupación media de muelles y cola media prácticamente nula) sin requerir ampliaciones; entre las dos opciones evaluadas, la Opción A (+3 remolcadores) es estrictamente mejor que la Opción B (+5 muelles) al eliminar las escasas colas puntuales.
     \item Se ha diseñado un Algoritmo Genético permutacional eficiente que resuelve el problema de las 13 reinas.
 \end{enumerate}
 

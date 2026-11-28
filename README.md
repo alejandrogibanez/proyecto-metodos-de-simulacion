@@ -2,7 +2,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![LaTeX](https://img.shields.io/badge/LaTeX-Memoria_Técnica-1f4e79.svg)](pdf/memoria_simulacion.tex)
+[![LaTeX](https://img.shields.io/badge/LaTeX-Memoria_Técnica-1f4e79.svg)](pdf/main.tex)
 
 Solución integral al **Enunciado 5** de la asignatura **Métodos de Simulación** del *Máster Universitario en Inteligencia Artificial (MUIA)*. 
 
@@ -17,12 +17,12 @@ El repositorio cubre tres bloques analíticos y computacionales:
 
 ```text
 .
-├── E5.desplazamientos.txt      # Muestra empírica de tiempos de desplazamiento (N=511)
-├── fit_desplazamientos.py      # MLE y contrastes de hipótesis (Normal, Uniforme, Exp)
+├── E5.desplazamientos.txt      # Muestra empírica de tiempos de desplazamiento (N=5000)
+├── fit_desplazamientos.py      # MLE y contrastes de hipótesis (Normal truncada, Uniforme, Exp)
 ├── simulate_port.py            # Simulación DES del puerto comercial y análisis de escenarios
 ├── generate_port_plots.py      # Generador de figuras de la dinámica y métricas portuarias
-├── solve_13_queens.py          # AG permutacional (13 Reinas) y renderizado del tablero
-├── generate_ga_plots.py        # Curvas de convergencia y evolución del fitness del AG
+├── solve_13queens_ga.py        # AG permutacional (13 Reinas) y renderizado del tablero
+├── generate_convergence_plot.py # Curvas de convergencia y evolución del fitness del AG
 │
 ├── imagenes/                   # Salidas gráficas empleadas en la memoria técnica
 │   ├── ajuste_desplazamientos.png
@@ -33,6 +33,7 @@ El repositorio cubre tres bloques analíticos y computacionales:
 │   └── tablero_13reinas.png
 │
 ├── pdf/                        # Fuente y compilación de la memoria en LaTeX
-│   └── memoria_simulacion.tex
+│   ├── main.tex
+│   └── build/main.pdf
 │
 └── README.md

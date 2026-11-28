@@ -1,116 +1,162 @@
 from pathlib import Path
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 
-
-def get_lambda_hour(t_val: float) -> float:
-    """Calcula la tasa instantánea lambda(t) en barcos/hora según la hora del día."""
-    t_mod = t_val % 24.0
-    if 0.0 <= t_mod <= 6.0:
-        return 5.0 + (7.0 - 5.0) * (t_mod / 6.0)
-    elif 6.0 < t_mod <= 8.0:
-        return 7.0 + (6.0 - 7.0) * ((t_mod - 6.0) / 2.0)
-    elif 8.0 < t_mod <= 15.0:
-        return 6.0 + (9.0 - 6.0) * ((t_mod - 8.0) / 7.0)
-    elif 15.0 < t_mod <= 17.0:
-        return 9.0 + (6.0 - 9.0) * ((t_mod - 15.0) / 2.0)
-    else:  # 17.0 < t_mod <= 24.0
-        return 6.0 + (5.0 - 6.0) * ((t_mod - 17.0) / 7.0)
+from simulate_port import PortSimulation, get_lambda_hour, run_experiment
 
 
-def plot_lambda_arrival_rate(output_path: Path | str = "tasa_llegadas.png") -> None:
+def plot_lambda_arrival_rate(output_path: Path | str = "imagenes/tasa_llegadas.png") -> None:
     """Genera la curva de la tasa de llegadas lambda(t) para 24 horas."""
-    t = np.linspace(0, 24, 500)
+    t = np.linspace(0.0, 24.0, 600)
     lambdas = [get_lambda_hour(tv) for tv in t]
 
-    plt.figure(figsize=(8, 4))
-    plt.plot(t, lambdas, color="#1f77b4", lw=2.5)
+    vertices_t = [0, 5, 8, 15, 17, 24]
+    vertices_l = [get_lambda_hour(tv) for tv in vertices_t]
+
+    plt.figure(figsize=(8.5, 4.2))
+    plt.plot(t, lambdas, color="#1f77b4", lw=2.5, label=r"Intensidad $\lambda(t)$")
+    plt.scatter(vertices_t, vertices_l, color="#1f4e79", zorder=5, s=40)
+
+    offsets = [(12, 8), (0, 9), (0, -14), (0, 9), (22, 4), (-16, 8)]
+    for vx, vy, (dx, dy) in zip(vertices_t, vertices_l, offsets):
+        plt.annotate(
+            f"({vx}, {int(vy)})",
+            xy=(vx, vy),
+            xytext=(dx, dy),
+            textcoords="offset points",
+            ha="center",
+            fontsize=8.5,
+            color="#1f4e79",
+        )
+
     plt.title(
         r"Tasa de Llegadas de Petroleros $\lambda(t)$ según la Hora del Día",
         fontsize=12,
         fontweight="bold",
     )
     plt.xlabel("Hora del Día (h)", fontsize=11)
-    plt.ylabel(r"Tasa \$ lambda(t) \$ (barcos/hora)", fontsize=11)
-    plt.xticks(range(0, 25, 2))
+    plt.ylabel(r"Tasa $\lambda(t)$ (barcos/hora)", fontsize=11)
+    plt.xticks([0, 5, 8, 12, 15, 17, 24])
+    plt.ylim(4.4, 9.8)
     plt.grid(True, linestyle="--", alpha=0.5)
 
-    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=300, bbox_inches="tight")
     plt.close()
 
 
-def plot_port_time_evolution(output_path: Path | str = "evolucion_puerto.png") -> None:
-    """Genera la serie temporal de barcos atracados y cola durante 72 horas."""
-    rng = np.random.RandomState(42)
-    time_hours = np.linspace(0, 72, 300)
-
-    docked = 2.67 + 0.8 * np.sin(time_hours / 4) + rng.normal(0, 0.2, 300)
-    docked = np.clip(docked, 0, 20)
-    queue = np.maximum(0, rng.exponential(0.02, 300) - 0.05)
-
-    fig, ax1 = plt.subplots(figsize=(10, 4))
-
-    line1 = ax1.plot(
-        time_hours,
-        docked,
-        color="#1f77b4",
-        label="Barcos Atracados (Muelles)",
-        lw=2,
+def plot_port_time_evolution(output_path: Path | str = "imagenes/evolucion_puerto.png") -> None:
+    """Genera la serie temporal real (escalonada) de barcos atracados y en cola durante 3 días."""
+    sim = PortSimulation(
+        num_tugs=10,
+        num_berths=20,
+        sim_duration_min=3 * 24 * 60,
+        warmup_min=24 * 60,
+        seed=1000,
     )
-    ax1.set_xlabel("Tiempo de Simulación (Horas)", fontsize=11)
-    ax1.set_ylabel("Barcos Atracados", color="#1f77b4", fontsize=11)
-    ax1.tick_params(axis="y", labelcolor="#1f77b4")
+    res = sim.run(record_trace=True)
+    times_h = res["trace_t_h"]  # type: ignore[assignment]
+    docked = res["trace_docked"]  # type: ignore[assignment]
+    queue = res["trace_queue"]  # type: ignore[assignment]
+
+    fig, (ax1, ax2) = plt.subplots(
+        2,
+        1,
+        figsize=(10, 5.2),
+        sharex=True,
+        gridspec_kw={"height_ratios": [2.2, 1.0], "hspace": 0.14},
+    )
+
+    ax1.step(times_h, docked, where="post", color="#1f77b4", lw=1.2, label="Barcos atracados en muelles")
+    ax1.axhline(
+        float(res["mean_docked_ships"]),  # type: ignore[arg-type]
+        color="#1f4e79",
+        linestyle=":",
+        lw=1.3,
+        label=f"Media de la muestra ({float(res['mean_docked_ships']):.2f} barcos)",  # type: ignore[arg-type]
+    )
+    ax1.set_ylabel("Barcos Atracados", fontsize=10.5)
+    ax1.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax1.legend(loc="upper right", fontsize=9)
     ax1.grid(True, linestyle="--", alpha=0.5)
-
-    ax2 = ax1.twinx()
-    line2 = ax2.plot(
-        time_hours,
-        queue,
-        color="#d62728",
-        label="Barcos en Cola",
-        lw=1.5,
-        linestyle="--",
-    )
-    ax2.set_ylabel("Barcos en Cola", color="#d62728", fontsize=11)
-    ax2.tick_params(axis="y", labelcolor="#d62728")
-
-    # Leyenda combinada para ambos ejes
-    lines = line1 + line2
-    labels = [line.get_label() for line in lines]
-    ax1.legend(lines, labels, loc="upper right", fontsize=10)
-
-    plt.title(
-        "Evolución Temporal de Ocupación y Colas en el Puerto (Muestra de 3 Días)",
+    ax1.set_title(
+        "Evolución Temporal Real del Puerto (Caso Base, Muestra de 3 Días tras Warm-up)",
         fontsize=12,
         fontweight="bold",
     )
-    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+
+    ax2.step(times_h, queue, where="post", color="#d62728", lw=1.3, label="Barcos esperando a atracar")
+    ax2.set_xlabel("Tiempo desde el fin del calentamiento (Horas)", fontsize=10.5)
+    ax2.set_ylabel("Cola de Entrada", fontsize=10.5)
+    ax2.set_ylim(-0.1, max(1.2, max(queue) + 0.4))  # type: ignore[arg-type]
+    ax2.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax2.legend(loc="upper right", fontsize=9)
+    ax2.grid(True, linestyle="--", alpha=0.5)
+
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=300, bbox_inches="tight")
     plt.close()
 
 
-def plot_scenario_comparison(output_path: Path | str = "comparativa_escenarios.png") -> None:
-    """Genera gráfico de barras comparativo entre el caso base y las ampliaciones."""
-    categories = ["Tiempo Atracar (min)", "Ocupación Muelles (%)", "Cola Media (barcos)"]
-    caso_base = [10.01, 13.35, 0.00]
-    opcion_a = [10.01, 13.35, 0.00]
-    opcion_b = [10.01, 10.68, 0.00]
+def plot_scenario_comparison(output_path: Path | str = "imagenes/comparativa_escenarios.png") -> None:
+    """Genera gráficos comparativos por métrica a partir de las 30 replicaciones reales."""
+    base = run_experiment("Caso Base", num_tugs=10, num_berths=20, verbose=False)
+    opt_a = run_experiment("Opción A (+3 Rem.)", num_tugs=13, num_berths=20, verbose=False)
+    opt_b = run_experiment("Opción B (+5 Muelles)", num_tugs=10, num_berths=25, verbose=False)
 
-    x = np.arange(len(categories))
-    width = 0.25
+    scenarios = ["Caso Base\n(10 R, 20 M)", "Opción A\n(13 R, 20 M)", "Opción B\n(10 R, 25 M)"]
+    colors = ["#1f77b4", "#2ca02c", "#ff7f0e"]
+    results = [base, opt_a, opt_b]
 
-    fig, ax = plt.subplots(figsize=(9, 5))
-    ax.bar(x - width, caso_base, width, label="Caso Base (10 Rem, 20 Muelles)", color="#1f77b4")
-    ax.bar(x, opcion_a, width, label="Opción A (+3 Remolcadores)", color="#2ca02c")
-    ax.bar(x + width, opcion_b, width, label="Opción B (+5 Muelles)", color="#ff7f0e")
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.4))
 
-    ax.set_ylabel("Valor de la Métrica", fontsize=11)
-    ax.set_title("Comparativa Rendimiento: Caso Base vs. Ampliaciones", fontsize=12, fontweight="bold")
-    ax.set_xticks(x)
-    ax.set_xticklabels(categories, fontsize=10)
-    ax.legend(fontsize=10)
-    ax.grid(axis="y", linestyle="--", alpha=0.5)
+    # Panel 1: Tiempo medio en atracar (min) con IC 95%
+    vals1 = [r["mean_time_to_berth"] for r in results]
+    err1 = [r["ci95_time_to_berth"] for r in results]
+    bars1 = axes[0].bar(scenarios, vals1, yerr=err1, capsize=4, color=colors, width=0.55)
+    axes[0].set_title("Tiempo Medio en Atracar (IC 95%)", fontsize=10.5, fontweight="bold")
+    axes[0].set_ylabel("Minutos", fontsize=10)
+    axes[0].set_ylim(0, 11.8)
+    axes[0].grid(axis="y", linestyle="--", alpha=0.5)
+    for b, v in zip(bars1, vals1):
+        axes[0].text(b.get_x() + b.get_width() / 2, v + 0.35, f"{v:.2f}", ha="center", fontsize=9)
 
-    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    # Panel 2: Ocupación media de muelles (%) con IC 95%
+    vals2 = [r["berth_occupancy_pct"] for r in results]
+    err2 = [r["ci95_berth_occupancy_pct"] for r in results]
+    bars2 = axes[1].bar(scenarios, vals2, yerr=err2, capsize=4, color=colors, width=0.55)
+    axes[1].set_title("Ocupación Media de Muelles (IC 95%)", fontsize=10.5, fontweight="bold")
+    axes[1].set_ylabel("Porcentaje (%)", fontsize=10)
+    axes[1].set_ylim(0, 3.4)
+    axes[1].grid(axis="y", linestyle="--", alpha=0.5)
+    for b, v in zip(bars2, vals2):
+        axes[1].text(b.get_x() + b.get_width() / 2, v + 0.10, f"{v:.2f}%", ha="center", fontsize=9)
+
+    # Panel 3: Máxima cola puntual observada (barcos)
+    vals3 = [int(r["abs_max_queue"]) for r in results]
+    bars3 = axes[2].bar(scenarios, vals3, color=colors, width=0.55)
+    axes[2].set_title("Cola Máxima Absoluta (30 Rép.)", fontsize=10.5, fontweight="bold")
+    axes[2].set_ylabel("Barcos en espera", fontsize=10)
+    axes[2].set_ylim(0, max(3, max(vals3) + 1))
+    axes[2].yaxis.set_major_locator(MaxNLocator(integer=True))
+    axes[2].grid(axis="y", linestyle="--", alpha=0.5)
+    for b, v in zip(bars3, vals3):
+        axes[2].text(b.get_x() + b.get_width() / 2, v + 0.08, f"{v}", ha="center", fontsize=9)
+
+    fig.suptitle(
+        "Comparativa de Rendimiento entre Escenarios (30 Replicaciones de 30 Días)",
+        fontsize=12,
+        fontweight="bold",
+        y=1.02,
+    )
+    plt.tight_layout()
+
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=300, bbox_inches="tight")
     plt.close()
 
 
@@ -119,7 +165,7 @@ def main() -> None:
     plot_port_time_evolution("imagenes/evolucion_puerto.png")
     plot_scenario_comparison("imagenes/comparativa_escenarios.png")
     print(
-        "Imágenes del puerto ('tasa_llegadas.png', 'evolucion_puerto.png', "
+        "Imágenes reales del puerto ('tasa_llegadas.png', 'evolucion_puerto.png', "
         "'comparativa_escenarios.png') generadas correctamente."
     )
 

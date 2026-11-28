@@ -3,7 +3,7 @@
 % --- Paquetes de Codificación e Idioma ---
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish, es-tabla]{babel}
+\usepackage[spanish, es-tabla, es-nodecimaldot]{babel}
 
 % --- Matemáticas y Símbolos ---
 \usepackage{amsmath, amssymb, amsfonts}
@@ -94,6 +94,7 @@ Los parámetros estimados por MLE y los resultados de los contrastes K-S y $\chi
     \caption{Resultados del ajuste y contrastes de bondad de ajuste ($N = 5000$, $\alpha = 0.05$).}
     \label{tab:ajuste_distribuciones}
     \vspace{0.5em}
+    \resizebox{\textwidth}{!}{%
     \begin{tabular}{lccccc}
         \toprule
         \textbf{Distribución} & \textbf{Parámetros MLE} & \textbf{K-S ($D$)} & \textbf{$p$-valor (K-S)} & \textbf{$\chi^2$ ($df$)} & \textbf{$p$-valor ($\chi^2$)} \\
@@ -102,7 +103,8 @@ Los parámetros estimados por MLE y los resultados de los contrastes K-S y $\chi
         Uniforme                 & $\hat{a} = 0.0516$, $\hat{b} = 20.2831$      & 0.2177          & $1.28 \times 10^{-208}$ & 4281.89 (12) & $< 10^{-16}$ \\
         Exponencial              & $\hat{\lambda} = 0.0999\text{ min}^{-1}$     & 0.3592          & $< 10^{-16}$ & 7638.66 (13) & $< 10^{-16}$ \\
         \bottomrule
-    \end{tabular}
+    \end{tabular}%
+    }
 \end{table}
 
 Tanto el contraste de Kolmogorov-Smirnov ($p = 0.7298 > 0.05$) como el contraste $\chi^2$ ($X^2 = 7.6780$, $df = 12$, $p = 0.8098 > 0.05$) permiten aceptar la hipótesis nula para la Normal truncada en $(0, +\infty)$, mientras que las hipótesis Uniforme y Exponencial quedan rechazadas de forma concluyente ($p \ll 0.05$). Como referencia, el ajuste Normal sin truncar arroja $\mu = 10.0076$, $\sigma = 3.0374$ ($D = 0.0104$, $p = 0.6532$), prácticamente coincidente al ser la cola $P(X \le 0) \approx 5.1 \times 10^{-4}$ despreciable.
@@ -177,6 +179,7 @@ Los resultados cuantitativos se muestran en la Tabla~\ref{tab:resultados_puerto}
     \caption{Indicadores de rendimiento del puerto en 30 replicaciones de 30 días tras 1 día de \textit{warm-up} (IC al 95\%).}
     \label{tab:resultados_puerto}
     \vspace{0.5em}
+    \resizebox{\textwidth}{!}{%
     \begin{tabular}{lccc}
         \toprule
         \textbf{Indicador de Rendimiento} & \textbf{Caso Base} & \textbf{Opción A (+3 Rem.)} & \textbf{Opción B (+5 Muelles)} \\
@@ -192,7 +195,8 @@ Los resultados cuantitativos se muestran en la Tabla~\ref{tab:resultados_puerto}
         Nº Medio de Barcos en Cola (IC 95\%)        & $0.00001 \pm 0.00001$ & $0.00000 \pm 0.00000$    & $0.00001 \pm 0.00001$ \\
         Máx. Barcos en Cola: media / abs.           & 0.47 / 2           & 0.00 / 0                    & 0.47 / 2 \\
         \bottomrule
-    \end{tabular}
+    \end{tabular}%
+    }
 \end{table}
 
 \begin{figure}[H]

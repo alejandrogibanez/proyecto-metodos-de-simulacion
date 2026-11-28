@@ -1,13 +1,23 @@
 from collections import deque
+from functools import lru_cache
 import heapq
+from pathlib import Path
 import numpy as np
 import scipy.stats as stats
 
-TOW_MU = 10.0021
-TOW_SIGMA = 3.0465
+from fit_desplazamientos import fit_truncated_normal
+
+DEFAULT_DATA_FILE = Path(__file__).resolve().parent / "E5.desplazamientos.txt"
 EMPTY_MU = 2.0
 EMPTY_SIGMA = 1.0
 CHI2_DF = 5
+
+
+@lru_cache(maxsize=4)
+def load_tow_params(filepath: Path = DEFAULT_DATA_FILE) -> tuple[float, float]:
+    """Estima (mu, sigma) de la Normal truncada (x > 0) desde el fichero de desplazamientos."""
+    data = np.loadtxt(filepath)
+    return fit_truncated_normal(data)
 
 
 def get_lambda_hour(t_hour: float) -> float:
@@ -62,16 +72,21 @@ class PortSimulation:
         num_berths: int = 20,
         sim_duration_min: float = 30 * 24 * 60,
         warmup_min: float = 24 * 60,
-        tow_mu: float = TOW_MU,
-        tow_sigma: float = TOW_SIGMA,
+        tow_mu: float | None = None,
+        tow_sigma: float | None = None,
         seed: int = 42,
     ):
         self.num_tugs = num_tugs
         self.num_berths = num_berths
         self.sim_duration = sim_duration_min
         self.warmup_min = warmup_min
-        self.tow_mu = tow_mu
-        self.tow_sigma = tow_sigma
+        if tow_mu is None or tow_sigma is None:
+            est_mu, est_sigma = load_tow_params()
+            self.tow_mu = est_mu if tow_mu is None else tow_mu
+            self.tow_sigma = est_sigma if tow_sigma is None else tow_sigma
+        else:
+            self.tow_mu = tow_mu
+            self.tow_sigma = tow_sigma
         self.arrivals_seed = seed
         self.rng = np.random.RandomState(seed + 100_000)
 

@@ -40,7 +40,7 @@
 % --- Título y Metadatos ---
 \title{
     \textbf{\Large Memoria Técnica: Métodos de Simulación}\\[0.3em]
-    \large Resolución del Enunciado 5: Modelización Portuaria y Algoritmo Genético
+    \large Resolución del Enunciado 5 — Ejercicio 1: Modelización y Simulación Portuaria
 }
 \author{
     Juan Cereceda Catalán \and
@@ -59,7 +59,7 @@
 
 % --- Resumen ---
 \begin{abstract}
-En esta memoria se presenta la resolución del Enunciado 5 de la asignatura Métodos de Simulación. En primer lugar, se realiza el análisis estadístico del conjunto de datos de desplazamientos (\texttt{E5.desplazamientos.txt}, $N = 5000$), contrastando mediante pruebas de bondad de ajuste si sigue una distribución Normal truncada, Uniforme o Exponencial y estimando sus parámetros por máxima verosimilitud. En segundo lugar, se implementa un modelo de simulación de sucesos discretos (SSD) para evaluar la operativa de un puerto comercial bajo un proceso de llegadas de Poisson no homogéneo (NHPP) con prioridades, y se comparan dos propuestas de ampliación de infraestructura. Finalmente, se incluye la resolución mediante un Algoritmo Genético permutacional del problema de las 13 reinas en un tablero de $13 \times 13$.
+En esta memoria se presenta la resolución del Ejercicio 1 del Enunciado 5 de la asignatura Métodos de Simulación. En primer lugar, se realiza el análisis estadístico del conjunto de datos de desplazamientos (\texttt{E5.desplazamientos.txt}, $N = 5000$), contrastando mediante pruebas de bondad de ajuste si sigue una distribución Normal truncada, Uniforme o Exponencial y estimando sus parámetros por máxima verosimilitud. En segundo lugar, se implementa un modelo de simulación de sucesos discretos (SSD) para evaluar la operativa de un puerto comercial bajo un proceso de llegadas de Poisson no homogéneo (NHPP) con prioridades, y se comparan dos propuestas de ampliación de infraestructura.
 \end{abstract}
 
 \tableofcontents
@@ -225,55 +225,14 @@ La capacidad teórica de los 20 muelles asciende a $20 \times (60 / 5) = 240$~ba
 \end{itemize}
 Desde una perspectiva práctica de inversión, dado que el caso base ya opera sin congestión relevante (tiempo medio en atracar de $10.003$~min, prácticamente igual al tiempo medio puro de remolcado, y cola media despreciable), \textbf{no sería necesario acometer ninguna obra ni ampliación bajo la demanda actual}; pero, si se decidiera invertir en una de las dos mejoras, la única que aporta beneficio real es incorporar los 3 remolcadores adicionales.
 
-\newpage
-
-
 % ==============================================================================
-% SECCIÓN 3: ALGORITMO GENÉTICO (13 REINAS)
-% ==============================================================================
-\section{Resolución del Problema de las 13 Reinas mediante Algoritmo Genético}
-
-\subsection{Diseño del Algoritmo Genético}
-Para posicionar 13 reinas en un tablero de $13 \times 13$ sin amenazas mutuas, se implementó un Algoritmo Genético permutacional:
-\begin{itemize}
-    \item \textbf{Codificación}: Un individuo es una permutación $P = (p_0, p_1, \dots, p_{12})$ de los enteros $\{0, 1, \dots, 12\}$, donde $p_j$ indica la fila ocupada en la columna $j$.
-    \item \textbf{Función de Aptitud (Fitness)}: Minimizar las colisiones en diagonales principales ($c - r$) y secundarias ($c + r$):
-    \begin{equation}
-        f(P) = \sum_{k} \frac{n_k (n_k - 1)}{2} + \sum_{m} \frac{m_m (m_m - 1)}{2}
-    \end{equation}
-    \item \textbf{Operadores}: Torneo ($k = 3$), Cruce Order Crossover (OX), Mutación Swap ($p_m = 0.3$) y Elitismo ($E = 2$).
-\end{itemize}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.85\linewidth]{../imagenes/convergencia_ag_13reinas.png}
-    \caption{Curva de convergencia del Algoritmo Genético mostrando la evolución de colisiones mínimas y medias.}
-    \label{fig:convergencia_ag}
-\end{figure}
-
-\subsection{Resultados de la Optimización}
-El algoritmo convergió a una solución con 0 colisiones en la generación 90 ($1.71$ segundos). La solución óptima hallada es:
-\begin{equation}
-    P^* = [9,\, 0,\, 2,\, 8,\, 6,\, 11,\, 1,\, 5,\, 12,\, 10,\, 4,\, 7,\, 3]
-\end{equation}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.65\linewidth]{../imagenes/tablero_13reinas.png}
-    \caption{Representación gráfica de la solución óptima del tablero de $13 \times 13$ con 13 reinas posicionadas sin colisiones.}
-    \label{fig:tablero_13reinas}
-\end{figure}
-
-
-% ==============================================================================
-% SECCIÓN 4: CONCLUSIONES
+% SECCIÓN 3: CONCLUSIONES
 % ==============================================================================
 \section{Conclusiones}
-En este trabajo se ha resuelto con éxito el Enunciado 5:
+En este trabajo se ha resuelto con éxito el Ejercicio 1 del Enunciado 5:
 \begin{enumerate}
     \item Se ha determinado mediante contrastes K-S y $\chi^2$ ($N = 5000$) que los tiempos de desplazamiento siguen una distribución Normal truncada en $(0, +\infty)$, $\mathcal{N}_+(10.0021, 3.0465^2)$.
     \item Se ha demostrado mediante simulación de eventos discretos (validada frente a la Ley de Little) que el puerto opera con holgura ($2.69\%$ de ocupación media de muelles y cola media prácticamente nula) sin requerir ampliaciones; entre las dos opciones evaluadas, la Opción A (+3 remolcadores) es estrictamente mejor que la Opción B (+5 muelles) al eliminar las escasas colas puntuales.
-    \item Se ha diseñado un Algoritmo Genético permutacional eficiente que resuelve el problema de las 13 reinas.
 \end{enumerate}
 
 \end{document}

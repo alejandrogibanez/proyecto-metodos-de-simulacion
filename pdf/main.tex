@@ -71,14 +71,14 @@ En esta memoria se presenta la resolución del Ejercicio 1 del Enunciado 5 de la
 \subsection{Descripción del Conjunto de Datos y Metodología}
 El archivo \texttt{E5.desplazamientos.txt} contiene $N = 5000$ observaciones empíricas correspondientes a las duraciones de los desplazamientos del remolcador cargado con el petrolero (expresadas en minutos). El análisis descriptivo de la muestra arroja una media $\bar{x} = 10.0076$~min, una desviación típica muestral $s = 3.0377$~min ($3.0374$~min poblacional), una mediana de $10.0016$~min y un rango comprendido entre $0.0516$~min y $20.2831$~min (con $0$ observaciones $\le 0$).
 
-Siguiendo el enunciado, se ajustaron mediante Estimación de Máxima Verosimilitud (MLE) las tres distribuciones candidatas:
+Siguiendo el enunciado~\cite{upm_ms}, se ajustaron mediante Estimación de Máxima Verosimilitud (MLE) las tres distribuciones candidatas:
 \begin{enumerate}
     \item \textbf{Distribución Normal truncada en $(0, +\infty)$}: $X \sim \mathcal{N}_+(\mu, \sigma^2)$, es decir, $X \sim \mathcal{N}(\mu, \sigma^2)$ condicionada a $X > 0$.
     \item \textbf{Distribución Uniforme}: $X \sim \mathcal{U}(a, b)$, con $\hat{a} = \min(x_i)$ y $\hat{b} = \max(x_i)$.
     \item \textbf{Distribución Exponencial}: $X \sim \text{Exp}(\lambda)$ definida sobre $[0, +\infty)$, con $\hat{\lambda} = 1 / \bar{x}$.
 \end{enumerate}
 
-Para contrastar la bondad de ajuste con un nivel de significación $\alpha = 0.05$ se aplicaron dos pruebas complementarias:
+Para contrastar la bondad de ajuste con un nivel de significación $\alpha = 0.05$ se aplicaron dos pruebas complementarias~\cite{ross2013} implementadas en Python mediante SciPy~\cite{scipy}, NumPy~\cite{numpy} y Matplotlib~\cite{matplotlib}:
 \begin{itemize}
     \item \textbf{Test de Kolmogorov-Smirnov (K-S)} sobre las funciones de distribución acumuladas ajustadas.
     \item \textbf{Test Chi-cuadrado ($\chi^2$)} con $k = 15$ clases equiprobables sobre todo el soporte de cada distribución ($E_i = N / k = 333.33 \ge 5$ en todas las clases y $\sum_{i=1}^{k} O_i = 5000$), con $k - 1 - r$ grados de libertad ($r = 2$ parámetros estimados en Normal truncada y Uniforme, $df = 12$; $r = 1$ en Exponencial, $df = 13$).
@@ -128,7 +128,7 @@ Se concluye que las duraciones de los desplazamientos del remolcador con petrole
 \section{Simulación de Eventos Discretos del Sistema Portuario}
 
 \subsection{Arquitectura del Modelo de Simulación}
-El puerto se ha modelado mediante Simulación de Sucesos Discretos (SSD) con reloj asíncrono orientado a eventos y cola de prioridad cronológica (\texttt{heapq}):
+El puerto se ha modelado mediante Simulación de Sucesos Discretos (SSD) con reloj asíncrono orientado a eventos y cola de prioridad cronológica (\texttt{heapq}~\cite{python_docs}):
 
 \begin{itemize}
     \item \textbf{Entidades y Recursos}: Los petroleros llegan a la entrada del puerto y compiten por $M$ muelles de descarga ($M = 20$ en el caso base) y $R$ remolcadores ($R = 10$ en el caso base).
@@ -143,7 +143,7 @@ El puerto se ha modelado mediante Simulación de Sucesos Discretos (SSD) con rel
             6 - \frac{1}{7}\,(t - 17), & 17 < t < 24
         \end{cases}
     \end{equation}
-    La tasa media diaria es $\bar{\lambda} = \frac{1}{24}\int_0^{24}\lambda(t)\,dt = \frac{155.5}{24} \approx 6.48$~barcos/hora y el pico es $\lambda_{\max} = 9.0$~barcos/hora. Las llegadas se generan mediante el algoritmo de adelgazamiento (\textit{thinning} de Lewis-Shedler), proponiendo instantes de un Poisson homogéneo de tasa $\lambda_{\max}/60 = 0.15$~barcos/min y aceptando cada candidato con probabilidad $\lambda(t)/\lambda_{\max}$.
+    La tasa media diaria es $\bar{\lambda} = \frac{1}{24}\int_0^{24}\lambda(t)\,dt = \frac{155.5}{24} \approx 6.48$~barcos/hora y el pico es $\lambda_{\max} = 9.0$~barcos/hora. Las llegadas se generan mediante el algoritmo de adelgazamiento (\textit{thinning} de Lewis-Shedler~\cite{lewis1979}), proponiendo instantes de un Poisson homogéneo de tasa $\lambda_{\max}/60 = 0.15$~barcos/min y aceptando cada candidato con probabilidad $\lambda(t)/\lambda_{\max}$.
     \item \textbf{Distribuciones de Tiempos de Operación} (en minutos):
     \begin{itemize}
         \item Remolcado cargado (entrada y salida): $\mathcal{N}_+(10.0021, 3.0465^2)$, muestreada por rechazo sobre $(0, +\infty)$.
@@ -168,7 +168,7 @@ El puerto se ha modelado mediante Simulación de Sucesos Discretos (SSD) con rel
 \end{figure}
 
 \subsection{Diseño Experimental y Resultados}
-Para cada escenario se ejecutaron $n = 30$ replicaciones independientes con un horizonte de recogida de estadísticas de $30$ días ($43\,200$~minutos) precedido por un periodo de calentamiento (\textit{warm-up}) de $1$ día ($1\,440$~minutos) para eliminar el sesgo transitorio derivado de arrancar con el puerto vacío. La precisión de los estimadores puntuales se cuantificó mediante intervalos de confianza al $95\%$ usando el cuantil $t_{29,\,0.975} = 2.045$. Además, para reducir la varianza al comparar las alternativas del Apartado B, se empleó la técnica de \textbf{Números Aleatorios Comunes (CRN)}, reutilizando exactamente las mismas secuencias de llegadas (semillas $1000 + \text{rep}$) en los tres escenarios.
+Para cada escenario se ejecutaron $n = 30$ replicaciones independientes con un horizonte de recogida de estadísticas de $30$ días ($43\,200$~minutos) precedido por un periodo de calentamiento (\textit{warm-up}) de $1$ día ($1\,440$~minutos) para eliminar el sesgo transitorio derivado de arrancar con el puerto vacío. La precisión de los estimadores puntuales se cuantificó mediante intervalos de confianza al $95\%$ usando el cuantil $t_{29,\,0.975} = 2.045$. Además, para reducir la varianza al comparar las alternativas del Apartado B, se empleó la técnica de \textbf{Números Aleatorios Comunes (CRN)}~\cite{law2015}, reutilizando exactamente las mismas secuencias de llegadas (semillas $1000 + \text{rep}$) en los tres escenarios.
 
 Los resultados cuantitativos se muestran en la Tabla~\ref{tab:resultados_puerto}.
 
@@ -232,5 +232,38 @@ En este trabajo se ha resuelto con éxito el Ejercicio 1 del Enunciado 5:
     \item Se ha determinado mediante contrastes K-S y $\chi^2$ ($N = 5000$) que los tiempos de desplazamiento siguen una distribución Normal truncada en $(0, +\infty)$, $\mathcal{N}_+(10.0021, 3.0465^2)$.
     \item Se ha demostrado mediante simulación de eventos discretos (validada frente a la Ley de Little) que el puerto opera con holgura ($2.69\%$ de ocupación media de muelles y cola media prácticamente nula) sin requerir ampliaciones; entre las dos opciones evaluadas, la Opción A (+3 remolcadores) es estrictamente mejor que la Opción B (+5 muelles) al eliminar las escasas colas puntuales.
 \end{enumerate}
+
+% ==============================================================================
+% REFERENCIAS Y FUENTES CONSULTADAS
+% ==============================================================================
+\phantomsection
+\addcontentsline{toc}{section}{Referencias}
+\begin{thebibliography}{9}
+
+\bibitem{upm_ms}
+Universidad Politécnica de Madrid (UPM). \textit{Material docente y Enunciado 5 de la asignatura Métodos de Simulación}. Máster Universitario en Inteligencia Artificial (MUIA).
+
+\bibitem{lewis1979}
+Lewis, P. A. W., \& Shedler, G. S. (1979). Simulation of nonhomogeneous Poisson processes by thinning. \textit{Naval Research Logistics Quarterly}, 26(3), 403--413.
+
+\bibitem{law2015}
+Law, A. M. (2015). \textit{Simulation Modeling and Analysis} (5.\textsuperscript{a} ed.). McGraw-Hill Education.
+
+\bibitem{ross2013}
+Ross, S. M. (2013). \textit{Simulation} (5.\textsuperscript{a} ed.). Academic Press.
+
+\bibitem{python_docs}
+Python Software Foundation. \textit{The Python Standard Library: \texttt{heapq} --- Heap queue algorithm}. Disponible en: \url{https://docs.python.org/3/library/heapq.html}.
+
+\bibitem{scipy}
+Virtanen, P., et al. (2020). SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python (\texttt{scipy.stats}, \texttt{scipy.optimize}). \textit{Nature Methods}, 17, 261--272. Disponible en: \url{https://docs.scipy.org/doc/scipy/}.
+
+\bibitem{numpy}
+Harris, C. R., et al. (2020). Array programming with NumPy. \textit{Nature}, 585, 357--362. Disponible en: \url{https://numpy.org/doc/}.
+
+\bibitem{matplotlib}
+Hunter, J. D. (2007). Matplotlib: A 2D Graphics Environment. \textit{Computing in Science \& Engineering}, 9(3), 90--95. Disponible en: \url{https://matplotlib.org/stable/}.
+
+\end{thebibliography}
 
 \end{document}
